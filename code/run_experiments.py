@@ -7,7 +7,6 @@ Requires: denseshield.py and the three public datasets (see README).
 Outputs: results_summary.json + prints every metric used in the paper.
 """
 import json, time, copy
-from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
@@ -200,10 +199,9 @@ print('RQ3 ClaMP backdoor:', OUT['backdoor_clamp'])
 # 7. EMBER2018 concept drift (RQ4) - requires ember_proc.py preprocessing
 # ---------------------------------------------------------------------
 def run_drift():
-    ember_proc = Path(__file__).resolve().parents[1] / 'dataset' / 'ember_proc'
-    trE = np.load(ember_proc / 'train_m1_4.npz')
+    trE = np.load('/tmp/ember_proc/train_m1_4.npz')
     XEtr, yEtr = trE['X'], trE['y']
-    months = {m: np.load(ember_proc / f'test_m{m}.npz') for m in range(5, 11)}
+    months = {m: np.load(f'/tmp/ember_proc/test_m{m}.npz') for m in range(5, 11)}
     scE = StandardScaler().fit(np.log1p(np.clip(XEtr, 0, None)))
     prep = lambda X: scE.transform(np.log1p(np.clip(X, 0, None)))
     XEtr_s = prep(XEtr)

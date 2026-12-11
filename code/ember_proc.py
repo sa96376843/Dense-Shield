@@ -1,17 +1,8 @@
-import argparse
-import json
-from pathlib import Path
+import json, os, numpy as np
 
-import numpy as np
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-parser = argparse.ArgumentParser(description='Preprocess EMBER 2018 into monthly NumPy archives.')
-parser.add_argument('--ember-dir', type=Path, default=REPO_ROOT / 'dataset' / 'ember2018')
-parser.add_argument('--output-dir', type=Path, default=REPO_ROOT / 'dataset' / 'ember_proc')
-args = parser.parse_args()
-EMBER = args.ember_dir.resolve()
-OUT = args.output_dir.resolve()
-OUT.mkdir(parents=True, exist_ok=True)
+EMBER='/tmp/ember2018'
+OUT='/tmp/ember_proc'
+os.makedirs(OUT, exist_ok=True)
 rng = np.random.RandomState(42)
 
 def num(x):
@@ -45,10 +36,10 @@ train_X, train_y = [], []
 month_X = {m: [] for m in range(5,11)}
 month_y = {m: [] for m in range(5,11)}
 
-for fn in sorted(EMBER.iterdir()):
-    if not fn.name.startswith('train_features'): continue
-    path = fn
-    print('processing', fn.name, flush=True)
+for fn in sorted(os.listdir(EMBER)):
+    if not fn.startswith('train_features'): continue
+    path=os.path.join(EMBER,fn)
+    print('processing', fn, flush=True)
     with open(path) as f:
         for line in f:
             o=json.loads(line)
@@ -65,13 +56,13 @@ for fn in sorted(EMBER.iterdir()):
                 v=feat_vec(o); month_X[mo].append(v); month_y[mo].append(lab)
     # cap months at 10000
 print('saving...')
-np.savez_compressed(OUT / 'train_m1_4.npz',
+np.savez_compressed(os.path.join(OUT,'train_m1_4.npz'),
                     X=np.asarray(train_X,dtype=np.float32), y=np.asarray(train_y,dtype=np.int64))
 for m in range(5,11):
     X=np.asarray(month_X[m],dtype=np.float32); y=np.asarray(month_y[m],dtype=np.int64)
     if len(X)>10000:
         idx=rng.choice(len(X),10000,replace=False); X,y=X[idx],y[idx]
-    np.savez_compressed(OUT / f'test_m{m}.npz', X=X, y=y)
+    np.savez_compressed(os.path.join(OUT,f'test_m{m}.npz'), X=X, y=y)
     print('month',m,X.shape, 'malware ratio', y.mean(), flush=True)
 print('train', len(train_X))
 print('DONE')

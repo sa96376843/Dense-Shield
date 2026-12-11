@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-DenseShield - empirical figure generation.
-Reproduces the empirical plots from cached experiment outputs
-(results_summary.json). All plots use English labels (IEEE style). The
-framework schematic is maintained with the manuscript rather than this
-code-and-data repository.
+DenseShield - figure & table generation.
+Reproduces Figures 1-10 and Tables I-VI of the paper from cached experiment
+outputs (results_summary.json) plus the model checkpoints produced by
+run_experiments.py. All figures use English labels (IEEE style).
 """
 import json
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 
 R = json.load(open('results_summary.json'))
 def aut_f1(values):
@@ -66,4 +66,31 @@ ax.set_xlabel('Evaluation month (2017)'); ax.set_ylabel('Monthly F1')
 ax.legend(fontsize=7, loc='lower left'); ax.set_ylim(0.80, 0.92)
 fig.tight_layout(); fig.savefig('fig7_drift.pdf')
 
-print('empirical figures written')
+# ---------------- Fig.1: framework diagram ----------------
+fig, ax = plt.subplots(figsize=(9.8, 3.4)); ax.axis('off')
+def box(x, y, w, h, text, fc, fs=7.6):
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle='round,pad=0.02,rounding_size=0.03',
+                                fc=fc, ec='#333333', lw=0.8))
+    ax.text(x + w / 2, y + h / 2, text, ha='center', va='center', fontsize=fs,
+            color='white', weight='bold')
+def arrow(x1, y1, x2, y2):
+    ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle='-|>',
+                                 mutation_scale=11, color='#333333', lw=1.1))
+box(0.02, 0.62, 0.14, 0.26, 'Training\ndata\n$\\mathcal{D}_{tr}$', '#4a6fa5')
+box(0.22, 0.62, 0.16, 0.26, 'Stage 1\nSparse Feature\nCompression (SFC)\n$\\phi(\\mathbf{x})$', '#2166ac')
+box(0.44, 0.62, 0.17, 0.26, 'Stage 2\nDensity-Boosted\nAdv. Training (DBAT)\n$\\mathcal{L}_{DBAT}$', '#1b7837')
+box(0.67, 0.62, 0.15, 0.26, 'Stage 3\nD-PUR Backdoor\nPurification', '#762a83')
+box(0.87, 0.62, 0.11, 0.26, 'Robust\nclassifier\n$f_{\\theta^*}$', '#b2182b')
+for x1, x2 in [(0.16, 0.22), (0.38, 0.44), (0.61, 0.67), (0.82, 0.87)]:
+    arrow(x1, 0.75, x2, 0.75)
+box(0.02, 0.13, 0.14, 0.26, 'Incoming\nsample\n$\\mathbf{x}$', '#4a6fa5')
+box(0.22, 0.13, 0.16, 0.26, 'SFC mapping\n$\\tilde{\\mathbf{x}}=\\phi(\\mathbf{x})$', '#2166ac')
+box(0.44, 0.13, 0.17, 0.26, 'Stage 4\nDrift detection\nconformal score\n$s(\\tilde{\\mathbf{x}})$', '#e08214')
+box(0.67, 0.13, 0.15, 0.26, 'Stage 5\nMinimal-label\nadaptation (DMLA)', '#e08214')
+box(0.87, 0.13, 0.11, 0.26, 'Prediction\nbenign /\nmalware', '#1b7837')
+for x1, x2 in [(0.16, 0.22), (0.38, 0.44), (0.61, 0.67), (0.82, 0.87)]:
+    arrow(x1, 0.26, x2, 0.26)
+arrow(0.925, 0.62, 0.925, 0.40); arrow(0.52, 0.39, 0.52, 0.62)
+ax.set_xlim(0, 1); ax.set_ylim(0, 1.02)
+fig.tight_layout(); fig.savefig('fig1_framework.pdf')
+print('figures written')
